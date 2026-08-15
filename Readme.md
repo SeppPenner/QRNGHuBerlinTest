@@ -1,6 +1,6 @@
 # QRNGHuBerlinTest
 
-QRNGHuBerlinTest is used to connect to the HU Berlin quantum computer.
+QRNGHuBerlinTest is used to connect to the quantum random number generator of the Humboldt-Universität zu Berlin.
 
 [![Build status](https://ci.appveyor.com/api/projects/status/oqxpxjs9hp561wg8?svg=true)](https://ci.appveyor.com/project/SeppPenner/qrnghuberlintest)
 [![GitHub issues](https://img.shields.io/github/issues/SeppPenner/QRNGHuBerlinTest.svg)](https://github.com/SeppPenner/QRNGHuBerlinTest/issues)
@@ -11,6 +11,12 @@ QRNGHuBerlinTest is used to connect to the HU Berlin quantum computer.
 [![Blogger](https://img.shields.io/badge/Follow_me_on-blogger-orange)](https://franzhuber23.blogspot.de/)
 [![Patreon](https://img.shields.io/badge/Patreon-F96854?logo=patreon&logoColor=white)](https://patreon.com/SeppPennerOpenSourceDevelopment)
 [![PayPal](https://img.shields.io/badge/PayPal-00457C?logo=paypal&logoColor=white)](https://paypal.me/th070795)
+
+## Requirements
+The native library `libqrng.dll` is not part of this repository. Get it from
+https://qrng.physik.hu-berlin.de/ and put it next to `QRNG.exe`, otherwise the connect button only
+reports that the library could not be loaded. The build targets `win-x64`, so a 64 bit build of the
+library is needed.
 
 ## Screenshots from the GUI
 ![Screenshot from the GUI](https://github.com/SeppPenner/QRNGHuBerlinTest/blob/master/Screenshot.PNG "Screenshot from the GUI")
