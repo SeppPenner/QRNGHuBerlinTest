@@ -187,6 +187,8 @@ public partial class Main : Form
             {
                 this.Memo.Items.Add("can't get random numbers: " + Convert.ToString(returnValue));
             }
+
+            return;
         }
 
         this.Memo.Items.Add("got " + Convert.ToString(createdNumbers) + " numbers");
@@ -219,7 +221,8 @@ public partial class Main : Form
             "Testing mean Values from 10 to " + Convert.ToString(
                 Math.Pow(10, MaxRounds - 1),
                 CultureInfo.InvariantCulture));
-        var numberOfValues = Convert.ToInt32(Math.Pow(10, MaxRounds));
+        // The last round asks for the largest amount of values, so the buffer only needs that size.
+        var numberOfValues = Convert.ToInt32(Math.Pow(10, MaxRounds - 1));
         var values = new double[numberOfValues];
         numberOfValues = 1; // Count of Values to catch / test
         long number = 0;
@@ -230,7 +233,7 @@ public partial class Main : Form
         {
             var createdNumbers = 0;
             numberOfValues *= 10; // Increase count by an order of magnitude
-            sw.Start();
+            sw.Restart();
             var returnValue = QRNG.qrng_get_double_array(ref values[0], numberOfValues, ref createdNumbers);
             sw.Stop();
 
@@ -244,17 +247,26 @@ public partial class Main : Form
                 {
                     this.Memo.Items.Add("can't get random numbers: " + Convert.ToString(returnValue));
                 }
+
+                return;
             }
 
             this.Memo.Items.Add(
                 "got " + Convert.ToString(createdNumbers) + " numbers in "
                 + Convert.ToString(sw.ElapsedMilliseconds) + " ms");
+
+            if (createdNumbers < 1)
+            {
+                this.Memo.Items.Add(string.Empty);
+                Application.DoEvents();
+                continue;
+            }
+
             double sum = 0;
             int j;
-            for (j = 0; j < createdNumbers - 1; j++)
+            for (j = 0; j < createdNumbers; j++)
             {
                 sum += values[j];
-                Application.DoEvents();
             }
 
             completeSum += sum; // Add to over all sum
@@ -266,6 +278,15 @@ public partial class Main : Form
                     sum / createdNumbers,
                     CultureInfo.InvariantCulture));
             this.Memo.Items.Add(string.Empty);
+
+            // Keep the form responsive between the rounds, not between the single values.
+            Application.DoEvents();
+        }
+
+        if (number < 1)
+        {
+            this.Memo.Items.Add("Finished total: no values received");
+            return;
         }
 
         // Calculate over all mean

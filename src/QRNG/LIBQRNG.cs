@@ -1,9 +1,29 @@
-// import external dll functions
+// --------------------------------------------------------------------------------------------------------------------
+// <copyright file="LIBQRNG.cs" company="Hämmer Electronics">
+//   Copyright (c) All rights reserved.
+// </copyright>
+// <summary>
+//   The imported external functions of the libqrng.dll. The declarations are taken from the sample code of
+//   https://qrng.physik.hu-berlin.de/ and keep the naming of the native library.
+// </summary>
+// --------------------------------------------------------------------------------------------------------------------
 
 namespace QRNG;
 
+/// <summary>
+/// The imported external functions of the libqrng.dll.
+/// </summary>
 public class QRNG
 {
+    /// <summary>
+    /// The file name of the native library. Used by every import and by <see cref="CheckDLL"/>, so that the
+    /// probe and the imports can not drift apart.
+    /// </summary>
+    private const string LibraryName = "libqrng.dll";
+
+    /// <summary>
+    /// The error strings of the native library. The return code of a function is the index into this array.
+    /// </summary>
     public static readonly string[] qrng_error_strings =
     {
             "QRNG_SUCCESS",
@@ -30,10 +50,25 @@ public class QRNG
             "QRNG_ERR_FAILED_TO_SEND_COMMAND"
         };
 
+    /// <summary>
+    /// A value indicating whether the native library was loaded successfully or not.
+    /// </summary>
+    private bool qrngDllLoaded;
+
+    /// <summary>
+    /// Checks whether the native library can be loaded. The library stays loaded on success, the imports below
+    /// reuse it instead of loading it a second time.
+    /// </summary>
+    /// <returns><c>true</c> if the native library is available, <c>false</c> otherwise.</returns>
     public bool CheckDLL()
     {
-        this.QRNGDLLLoaded = true;
-        return this.QRNGDLLLoaded;
+        if (this.qrngDllLoaded)
+        {
+            return true;
+        }
+
+        this.qrngDllLoaded = NativeLibrary.TryLoad(LibraryName, out _);
+        return this.qrngDllLoaded;
     }
 
     //{+// All library functions (except disconnect()) return 0 (= QRNG_SUCCESS) if }
@@ -41,43 +76,98 @@ public class QRNG
     //{=Use the qrng_error_strings array to output the error code as a string. }
 
     //{+// connect to QRNG service first, by default no ssl will be used*/ }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Connects to the QRNG service without SSL.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect(StringBuilder username,
         StringBuilder password);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects to the QRNG service with SSL.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_SSL(StringBuilder username,
         StringBuilder password);
 
     //{+// read bytes / double(s) / int(s) (requires an established connection) }
     //{-make sure your program allocated the value / array beforehand }
     //{=if connected via SSL, the data will be also encrypted }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Reads random bytes into an already allocated array.
+    /// </summary>
+    /// <param name="byte_array">The first element of the target array.</param>
+    /// <param name="byte_array_size">The number of bytes to read.</param>
+    /// <param name="actual_bytes_rcvd">The number of bytes that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_get_byte_array(ref Byte byte_array,
         Int32 byte_array_size,
         ref Int32 actual_bytes_rcvd);
 
     //{+// returns double value(s) within range [0, 1)*/ }
-    [DllImport("libqrng.dll")]
-    public static extern Int32 qrng_get_double(Double value);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Reads a single random double value within the range [0, 1).
+    /// </summary>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
+    public static extern Int32 qrng_get_double(ref Double value);
+
+    /// <summary>
+    /// Reads random double values within the range [0, 1) into an already allocated array.
+    /// </summary>
+    /// <param name="double_array">The first element of the target array.</param>
+    /// <param name="double_array_size">The number of values to read.</param>
+    /// <param name="actual_doubles_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_get_double_array(ref Double double_array,
         Int32 double_array_size,
         ref Int32 actual_doubles_rcvd);
 
     //{+// returns integer value(s)*/ }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Reads a single random integer value.
+    /// </summary>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_get_int(ref Int32 value);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Reads random integer values into an already allocated array.
+    /// </summary>
+    /// <param name="int_array">The first element of the target array.</param>
+    /// <param name="int_array_size">The number of values to read.</param>
+    /// <param name="actual_ints_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_get_int_array(ref Int32 int_array,
         Int32 int_array_size,
         ref Int32 actual_ints_rcvd);
 
     //{+// this function will return a random string containing the characters a-zA-Z0-9 }
     //{=of length password_length terminated by a null character }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Generates a random password out of the given characters.
+    /// </summary>
+    /// <param name="tobeused_password_chars">The characters the password may consist of.</param>
+    /// <param name="generated_password">The buffer that receives the generated password.</param>
+    /// <param name="password_length">The length of the password to generate.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_generate_password(StringBuilder tobeused_password_chars,
         StringBuilder generated_password,
         Int32 password_length);
@@ -86,72 +176,158 @@ public class QRNG
     //{-b) retrieve the requested data and c) disconnect again. }
     //{-You can use them, if you retrieve data only once in a while. }
     //{=(By default no SSL will be used.) }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Connects without SSL, reads random bytes and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="byte_array">The first element of the target array.</param>
+    /// <param name="byte_array_size">The number of bytes to read.</param>
+    /// <param name="actual_bytes_rcvd">The number of bytes that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_byte_array(StringBuilder username,
         StringBuilder password,
         ref Byte byte_array,
         Int32 byte_array_size,
         ref Int32 actual_bytes_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects with SSL, reads random bytes and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="byte_array">The first element of the target array.</param>
+    /// <param name="byte_array_size">The number of bytes to read.</param>
+    /// <param name="actual_bytes_rcvd">The number of bytes that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_byte_array_SSL(StringBuilder username,
         StringBuilder password,
         ref Byte byte_array,
         Int32 byte_array_size,
         ref Int32 actual_bytes_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects without SSL, reads random double values and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="double_array">The first element of the target array.</param>
+    /// <param name="double_array_size">The number of values to read.</param>
+    /// <param name="actual_doubles_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_double_array(StringBuilder username,
         StringBuilder password,
         ref Double double_array,
         Int32 double_array_size,
         ref Int32 actual_doubles_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects with SSL, reads random double values and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="double_array">The first element of the target array.</param>
+    /// <param name="double_array_size">The number of values to read.</param>
+    /// <param name="actual_doubles_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_double_array_SSL(StringBuilder username,
         StringBuilder password,
         ref Double double_array,
         Int32 double_array_size,
         ref Int32 actual_doubles_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects without SSL, reads random integer values and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="int_array">The first element of the target array.</param>
+    /// <param name="int_array_size">The number of values to read.</param>
+    /// <param name="actual_ints_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_int_array(StringBuilder username,
         StringBuilder password,
         ref Int32 int_array,
         Int32 int_array_size,
         ref Int32 actual_ints_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects with SSL, reads random integer values and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="int_array">The first element of the target array.</param>
+    /// <param name="int_array_size">The number of values to read.</param>
+    /// <param name="actual_ints_rcvd">The number of values that were actually received.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_int_array_SSL(StringBuilder username,
         StringBuilder password,
         ref Int32 int_array,
         Int32 int_array_size,
         ref Int32 actual_ints_rcvd);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects without SSL, reads a single random double value and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_double(StringBuilder username,
         StringBuilder password,
-        Double value);
+        ref Double value);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects with SSL, reads a single random double value and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_double_SSL(StringBuilder username,
         StringBuilder password,
-        Double value);
+        ref Double value);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects without SSL, reads a single random integer value and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_int(StringBuilder username,
         StringBuilder password,
-        Int32 value);
+        ref Int32 value);
 
-    [DllImport("libqrng.dll")]
+    /// <summary>
+    /// Connects with SSL, reads a single random integer value and disconnects again.
+    /// </summary>
+    /// <param name="username">The user name.</param>
+    /// <param name="password">The password.</param>
+    /// <param name="value">The received value.</param>
+    /// <returns>0 on success, an error code otherwise.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_connect_and_get_int_SSL(StringBuilder username,
         StringBuilder password,
-        Int32 value);
+        ref Int32 value);
 
     //{+// disconnect*/ }
-    [DllImport("libqrng.dll")]
+
+    /// <summary>
+    /// Disconnects from the QRNG service.
+    /// </summary>
+    /// <returns>The return value of the native function, it is not an error code of
+    /// <see cref="qrng_error_strings"/>.</returns>
+    [DllImport(LibraryName)]
     public static extern Int32 qrng_disconnect();
-
-    private bool QRNGDLLLoaded;
 }
-
