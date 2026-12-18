@@ -37,7 +37,7 @@ and no test project.
 dotnet build src/QRNG.sln -c Release
 ```
 
-- Single target framework `net10.0-windows` in the one project, no multi-targeting.
+- Single target framework `net11.0-windows` in the one project, no multi-targeting.
   `RuntimeIdentifiers` is `win-x64`, so the produced binary is 64 bit and needs a 64 bit
   `libqrng.dll`.
 - All build properties live directly in `src/QRNG/QRNG.csproj`. There is **no**
